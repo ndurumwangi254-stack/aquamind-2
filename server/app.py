@@ -1,6 +1,6 @@
 import os
 from dotenv import load_dotenv
-from flask import Flask
+from flask import Flask, request
 from flask_migrate import Migrate
 from server.extensions import db, ma, cors, jwt
 from server.controllers.user_controller import user_bp
@@ -25,9 +25,22 @@ def create_app():
 
     db.init_app(app)
     ma.init_app(app)
-    cors.init_app(app, resources={r"/api/*": {"origins": "*"}})
+    cors.init_app(
+        app,
+        resources={r"/api/*": {"origins": ["https://aquamind-3.vercel.app"], "supports_credentials": True}},
+    )
     jwt.init_app(app)
     Migrate(app, db)
+
+    @app.after_request
+    def add_cors_headers(response):
+        origin = request.headers.get("Origin")
+        if origin == "https://aquamind-3.vercel.app":
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Access-Control-Allow-Credentials"] = "true"
+            response.headers["Access-Control-Allow-Headers"] = "Content-Type,Authorization"
+            response.headers["Access-Control-Allow-Methods"] = "GET,POST,PUT,DELETE,OPTIONS"
+        return response
 
     app.register_blueprint(user_bp, url_prefix="/api/users")
     app.register_blueprint(log_bp, url_prefix="/api/logs")
